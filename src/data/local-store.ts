@@ -112,11 +112,25 @@ export function createLocalStore(): Store {
       return readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [];
     },
 
-    async addPurchase(purchase): Promise<string> {
+    async addTransaction(row: Omit<TransactionRow, 'id'>): Promise<string> {
       const id = crypto.randomUUID();
-      const purchases = readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [];
-      writeCache(PURCHASES_CACHE_KEY, sortByDate([...purchases, { ...purchase, id }]));
+      switch (row.kind) {
+        case 'purchase': {
+          const purchases = readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [];
+          writeCache(PURCHASES_CACHE_KEY, sortByDate([...purchases, { ...row, id }]));
+          break;
+        }
+        case 'sale': {
+          const sales = readCache<Sale>(SALES_CACHE_KEY) ?? [];
+          writeCache(SALES_CACHE_KEY, sortByDate([...sales, { ...row, id }]));
+          break;
+        }
+      }
       return id;
+    },
+
+    async readSales(_options: { skipCache: boolean }): Promise<Sale[]> {
+      return readCache<Sale>(SALES_CACHE_KEY) ?? [];
     },
 
     async updateTransaction(row: TransactionRow): Promise<void> {
@@ -132,17 +146,6 @@ export function createLocalStore(): Store {
           break;
         }
       }
-    },
-
-    async readSales(_options: { skipCache: boolean }): Promise<Sale[]> {
-      return readCache<Sale>(SALES_CACHE_KEY) ?? [];
-    },
-
-    async addSale(sale): Promise<string> {
-      const id = crypto.randomUUID();
-      const sales = readCache<Sale>(SALES_CACHE_KEY) ?? [];
-      writeCache(SALES_CACHE_KEY, sortByDate([...sales, { ...sale, id }]));
-      return id;
     },
 
     async deleteTransaction(row: TransactionRow): Promise<void> {

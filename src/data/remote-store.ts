@@ -42,15 +42,48 @@ export function createRemoteStore(): Store {
       }
     },
 
-    async addPurchase(purchase): Promise<string> {
-      const data = { ...purchase, date: purchase.date.getTime() };
-      const docRef = await addDoc(collection(db, 'purchases'), data);
-      const purchases = readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [];
-      writeCache(
-        PURCHASES_CACHE_KEY,
-        [...purchases, { ...purchase, id: docRef.id }].sort((first, second) => first.date.getTime() - second.date.getTime()),
-      );
-      return docRef.id;
+    async readSales({ skipCache }: { skipCache: boolean }): Promise<Sale[]> {
+      if (!skipCache) {
+        const sales = readCache<Sale>(SALES_CACHE_KEY);
+        if (sales) return sales;
+      }
+      try {
+        const snapshot = await getDocs(query(collection(db, 'sales'), orderBy('date', 'asc')));
+        const sales = snapshot.docs.map((docSnap) => {
+          const data = docSnap.data();
+          return { id: docSnap.id, ...data, date: dateFromFirestore(data.date) } as Sale;
+        });
+        writeCache(SALES_CACHE_KEY, sales);
+        return sales;
+      } catch (error) {
+        console.error('Failed to read sales from Firestore:', error);
+        return [];
+      }
+    },
+
+    async addTransaction(row: Omit<TransactionRow, 'id'>): Promise<string> {
+      switch (row.kind) {
+        case 'purchase': {
+          const data = { ...row, date: row.date.getTime() };
+          const docRef = await addDoc(collection(db, 'purchases'), data);
+          const purchases = readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [];
+          writeCache(
+            PURCHASES_CACHE_KEY,
+            [...purchases, { ...row, id: docRef.id }].sort((first, second) => first.date.getTime() - second.date.getTime()),
+          );
+          return docRef.id;
+        }
+        case 'sale': {
+          const data = { ...row, date: row.date.getTime() };
+          const docRef = await addDoc(collection(db, 'sales'), data);
+          const sales = readCache<Sale>(SALES_CACHE_KEY) ?? [];
+          writeCache(
+            SALES_CACHE_KEY,
+            [...sales, { ...row, id: docRef.id }].sort((first, second) => first.date.getTime() - second.date.getTime()),
+          );
+          return docRef.id;
+        }
+      }
     },
 
     async updateTransaction(row: TransactionRow): Promise<void> {
@@ -76,36 +109,6 @@ export function createRemoteStore(): Store {
           break;
         }
       }
-    },
-
-    async readSales({ skipCache }: { skipCache: boolean }): Promise<Sale[]> {
-      if (!skipCache) {
-        const sales = readCache<Sale>(SALES_CACHE_KEY);
-        if (sales) return sales;
-      }
-      try {
-        const snapshot = await getDocs(query(collection(db, 'sales'), orderBy('date', 'asc')));
-        const sales = snapshot.docs.map((docSnap) => {
-          const data = docSnap.data();
-          return { id: docSnap.id, ...data, date: dateFromFirestore(data.date) } as Sale;
-        });
-        writeCache(SALES_CACHE_KEY, sales);
-        return sales;
-      } catch (error) {
-        console.error('Failed to read sales from Firestore:', error);
-        return [];
-      }
-    },
-
-    async addSale(sale): Promise<string> {
-      const data = { ...sale, date: sale.date.getTime() };
-      const docRef = await addDoc(collection(db, 'sales'), data);
-      const sales = readCache<Sale>(SALES_CACHE_KEY) ?? [];
-      writeCache(
-        SALES_CACHE_KEY,
-        [...sales, { ...sale, id: docRef.id }].sort((first, second) => first.date.getTime() - second.date.getTime()),
-      );
-      return docRef.id;
     },
 
     async deleteTransaction(row: TransactionRow): Promise<void> {

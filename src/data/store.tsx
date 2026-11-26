@@ -7,11 +7,9 @@ export const SALES_CACHE_KEY = 'own-sap_sales';
 
 export interface Store {
   readPurchases(options: { skipCache: boolean }): Promise<Purchase[]>;
-  addPurchase(purchase: Omit<Purchase, 'id'>): Promise<string>;
-
   readSales(options: { skipCache: boolean }): Promise<Sale[]>;
-  addSale(sale: Omit<Sale, 'id'>): Promise<string>;
 
+  addTransaction(row: Omit<TransactionRow, 'id'>): Promise<string>;
   updateTransaction(row: TransactionRow): Promise<void>;
   deleteTransaction(row: TransactionRow): Promise<void>;
 }

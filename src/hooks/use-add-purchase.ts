@@ -8,7 +8,7 @@ export function useAddPurchase() {
   const [addingPurchase, setAddingPurchase] = useState(false);
 
   async function handleAddPurchase(data: Omit<Purchase, 'id'>) {
-    await store.addPurchase(data);
+    await store.addTransaction({ kind: 'purchase', ...data });
     setAddingPurchase(false);
   }
 

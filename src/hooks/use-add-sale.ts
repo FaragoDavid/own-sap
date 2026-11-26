@@ -8,7 +8,7 @@ export function useAddSale() {
   const [addingSale, setAddingSale] = useState(false);
 
   async function handleAddSale(data: Omit<Sale, 'id'>) {
-    await store.addSale(data);
+    await store.addTransaction({ kind: 'sale', ...data });
     setAddingSale(false);
   }
 

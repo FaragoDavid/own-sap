@@ -1,10 +1,8 @@
-import { useState } from 'react';
 import { Plus, RefreshCw } from 'lucide-react';
 
 import Estimator from './components/estimator';
 import FabMenu from './components/fab-menu';
-import HeaderStatsNarrow from './components/header-stats-narrow';
-import HeaderStatsWide from './components/header-stats-wide';
+import HeaderStats from './components/header-stats';
 import Login from './components/login';
 import PurchaseDialog from './components/purchase-dialog';
 import SaleDialog from './components/sale-dialog';
@@ -15,7 +13,6 @@ import { useNarrow } from './hooks/use-narrow';
 import { useTransactionData } from './hooks/use-transaction-data';
 import { i18n } from './i18n/hu';
 import { useAuth } from './services/auth';
-import { computeTransactionStats } from './utils/stats';
 
 function App() {
   const user = useAuth();
@@ -23,8 +20,6 @@ function App() {
   const { purchases, sales, loading, refreshing, handleRefresh, handleRefreshCurrent } = useTransactionData();
   const { addingPurchase, setAddingPurchase, handleAddPurchase } = useAddPurchase(handleRefreshCurrent);
   const { addingSale, setAddingSale, handleAddSale } = useAddSale(handleRefreshCurrent);
-  const { sharesHeld, totalInvested, realisedGain } = computeTransactionStats(purchases, sales);
-  const [statsOpen, setStatsOpen] = useState(false);
 
   if (user === null) return <Login />;
 
@@ -37,14 +32,7 @@ function App() {
             {!loading && (
               <>
                 <span className="header-divider" />
-                <HeaderStatsWide sharesHeld={sharesHeld} totalInvested={totalInvested} realisedGain={realisedGain} />
-                <HeaderStatsNarrow
-                  sharesHeld={sharesHeld}
-                  totalInvested={totalInvested}
-                  realisedGain={realisedGain}
-                  open={statsOpen}
-                  onToggle={() => setStatsOpen((v) => !v)}
-                />
+                <HeaderStats purchases={purchases} sales={sales} />
               </>
             )}
           </div>

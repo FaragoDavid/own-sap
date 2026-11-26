@@ -1,17 +1,18 @@
-import { useRef, useState } from 'react';
 import { format } from 'date-fns';
 import { hu } from 'date-fns/locale';
 import { Pencil, Trash2 } from 'lucide-react';
-import type { Purchase, Sale } from '../types';
+
+import { useContributionTooltip } from '../hooks/use-contribution-tooltip';
+import { useDeleteTransaction } from '../hooks/use-delete-transaction';
+import { useEditPurchase } from '../hooks/use-edit-purchase';
+import { useEditSale } from '../hooks/use-edit-sale';
+import { useNarrow } from '../hooks/use-narrow';
 import { i18n } from '../i18n/hu';
+import type { Purchase, Sale, TransactionRow } from '../types';
+import { formatNumber } from '../utils/format';
+import ConfirmDialog from './confirm-dialog';
 import PurchaseDialog from './purchase-dialog';
 import SaleDialog from './sale-dialog';
-import ConfirmDialog from './confirm-dialog';
-import { useStore } from '../data/store';
-import { useNarrow } from '../hooks/use-narrow';
-import { formatNumber } from '../utils/format';
-
-type Row = ({ kind: 'purchase' } & Purchase) | ({ kind: 'sale' } & Sale);
 
 interface Props {
   purchases: Purchase[];
@@ -20,77 +21,18 @@ interface Props {
 }
 
 export default function TransactionTable({ purchases, sales, onRefresh }: Props) {
-  const store = useStore();
   const isNarrow = useNarrow();
-  const [editingPurchase, setEditingPurchase] = useState<Purchase | null>(null);
-  const [editingSale, setEditingSale] = useState<Sale | null>(null);
-  const [deletingRow, setDeletingRow] = useState<Row | null>(null);
-  const [busy, setBusy] = useState(false);
-  const tooltipRef = useRef<HTMLDivElement>(null);
+  const { editingPurchase, setEditingPurchase, handleSavePurchase, busy: editPurchaseBusy } = useEditPurchase(onRefresh);
+  const { editingSale, setEditingSale, handleSaveSale, busy: editSaleBusy } = useEditSale(onRefresh);
+  const { deletingRow, setDeletingRow, handleDelete, busy: deleteBusy } = useDeleteTransaction(onRefresh);
+  const { tooltipState, showContributionTooltip, hideContributionTooltip } = useContributionTooltip();
 
-  const rows: Row[] = [
+  const busy = editPurchaseBusy || editSaleBusy || deleteBusy;
+
+  const rows: TransactionRow[] = [
     ...purchases.map((p) => ({ kind: 'purchase' as const, ...p })),
     ...sales.map((s) => ({ kind: 'sale' as const, ...s })),
   ].sort((a, b) => a.date.getTime() - b.date.getTime());
-
-  async function handleSavePurchase(data: Omit<Purchase, 'id'>) {
-    if (!editingPurchase) return;
-    setBusy(true);
-    try {
-      await store.updatePurchase({ ...data, id: editingPurchase.id });
-      onRefresh();
-    } finally {
-      setEditingPurchase(null);
-      setBusy(false);
-    }
-  }
-
-  async function handleSaveSale(data: Omit<Sale, 'id'>) {
-    if (!editingSale) return;
-    setBusy(true);
-    try {
-      await store.updateSale({ ...data, id: editingSale.id });
-      onRefresh();
-    } finally {
-      setEditingSale(null);
-      setBusy(false);
-    }
-  }
-
-  async function handleDelete() {
-    if (!deletingRow) return;
-    setBusy(true);
-    try {
-      if (deletingRow.kind === 'purchase') {
-        await store.deletePurchase(deletingRow.id);
-      } else {
-        await store.deleteSale(deletingRow.id);
-      }
-      onRefresh();
-    } finally {
-      setDeletingRow(null);
-      setBusy(false);
-    }
-  }
-
-  function showContributionTooltip(e: React.MouseEvent<HTMLTableCellElement>, row: Row) {
-    if (row.kind !== 'purchase' || !tooltipRef.current) return;
-    const el = tooltipRef.current;
-    el.innerHTML = `<div>Saját: −${formatNumber(row.employeeContribution)} Ft</div><div>SAP: −${formatNumber(row.sapContribution)} Ft</div>`;
-    el.style.left = `${e.clientX + 14}px`;
-    el.style.top = `${e.clientY + 14}px`;
-    el.style.display = 'block';
-  }
-
-  function moveContributionTooltip(e: React.MouseEvent<HTMLTableCellElement>) {
-    if (!tooltipRef.current || tooltipRef.current.style.display === 'none') return;
-    tooltipRef.current.style.left = `${e.clientX + 14}px`;
-    tooltipRef.current.style.top = `${e.clientY + 14}px`;
-  }
-
-  function hideContributionTooltip() {
-    if (tooltipRef.current) tooltipRef.current.style.display = 'none';
-  }
 
   if (rows.length === 0) {
     return (
@@ -130,7 +72,6 @@ export default function TransactionTable({ purchases, sales, onRefresh }: Props)
                   <td
                     className="table-cell table-cell-negative"
                     onMouseEnter={(e) => showContributionTooltip(e, row)}
-                    onMouseMove={(e) => moveContributionTooltip(e)}
                     onMouseLeave={hideContributionTooltip}
                   >
                     {row.kind === 'purchase' ? `−${formatNumber(row.employeeContribution)} Ft` : ''}
@@ -157,7 +98,12 @@ export default function TransactionTable({ purchases, sales, onRefresh }: Props)
         </table>
       </div>
 
-      <div ref={tooltipRef} className="cell-tooltip" style={{ display: 'none' }} />
+      {tooltipState && (
+        <div className="cell-tooltip" style={{ left: tooltipState.x, top: tooltipState.y }}>
+          <div>Saját: −{formatNumber(tooltipState.employeeContribution)} Ft</div>
+          <div>SAP: −{formatNumber(tooltipState.sapContribution)} Ft</div>
+        </div>
+      )}
 
       {editingPurchase && (
         <PurchaseDialog initial={editingPurchase} onSave={handleSavePurchase} onCancel={() => setEditingPurchase(null)} />

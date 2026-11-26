@@ -16,3 +16,5 @@ export interface Sale {
   eurHufRate: number;
   proceeds: number;
 }
+
+export type TransactionRow = ({ kind: 'purchase' } & Purchase) | ({ kind: 'sale' } & Sale);

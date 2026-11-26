@@ -36,9 +36,9 @@ function App() {
 
   async function load() {
     setLoading(true);
-    const [p, s] = await Promise.all([store.readPurchases(), store.readSales()]);
-    setPurchases(p);
-    setSales(s);
+    const [purchases, sales] = await Promise.all([store.readPurchases(), store.readSales()]);
+    setPurchases(purchases);
+    setSales(sales);
     setLoading(false);
   }
 

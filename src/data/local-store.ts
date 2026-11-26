@@ -104,13 +104,12 @@ function sortByDate<T extends { date: Date }>(items: T[]): T[] {
 }
 
 export function createLocalStore(): Store {
+  if (!readCache<Purchase>(PURCHASES_CACHE_KEY)) writeCache(PURCHASES_CACHE_KEY, sortByDate(MOCK_PURCHASES));
+  if (!readCache<Sale>(SALES_CACHE_KEY)) writeCache(SALES_CACHE_KEY, MOCK_SALES);
+
   return {
     async readPurchases(): Promise<Purchase[]> {
-      const cached = readCache<Purchase>(PURCHASES_CACHE_KEY);
-      if (cached) return cached;
-      const sorted = sortByDate(MOCK_PURCHASES);
-      writeCache(PURCHASES_CACHE_KEY, sorted);
-      return sorted;
+      return readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [];
     },
 
     async addPurchase(purchase): Promise<string> {
@@ -134,10 +133,7 @@ export function createLocalStore(): Store {
     },
 
     async readSales(): Promise<Sale[]> {
-      const cached = readCache<Sale>(SALES_CACHE_KEY);
-      if (cached) return cached;
-      writeCache(SALES_CACHE_KEY, MOCK_SALES);
-      return MOCK_SALES;
+      return readCache<Sale>(SALES_CACHE_KEY) ?? [];
     },
 
     async addSale(sale): Promise<string> {

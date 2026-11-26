@@ -12,11 +12,7 @@ export function useDeleteTransaction() {
     if (!deletingRow) return;
     setBusy(true);
     try {
-      if (deletingRow.kind === 'purchase') {
-        await store.deletePurchase(deletingRow.id);
-      } else {
-        await store.deleteSale(deletingRow.id);
-      }
+      await store.deleteTransaction(deletingRow);
     } finally {
       setDeletingRow(null);
       setBusy(false);

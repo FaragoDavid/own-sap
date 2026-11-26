@@ -1,4 +1,4 @@
-import type { Purchase, Sale } from '../types';
+import type { Purchase, Sale, TransactionRow } from '../types';
 import { PURCHASES_CACHE_KEY, SALES_CACHE_KEY, type Store } from './store';
 
 const MOCK_PURCHASES: Purchase[] = [
@@ -114,22 +114,14 @@ export function createLocalStore(): Store {
 
     async addPurchase(purchase): Promise<string> {
       const id = crypto.randomUUID();
-      const existing = readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [];
-      writeCache(PURCHASES_CACHE_KEY, sortByDate([...existing, { ...purchase, id }]));
+      const purchases = readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [];
+      writeCache(PURCHASES_CACHE_KEY, sortByDate([...purchases, { ...purchase, id }]));
       return id;
     },
 
     async updatePurchase(purchase): Promise<void> {
-      const existing = readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [];
-      writeCache(PURCHASES_CACHE_KEY, sortByDate(existing.map((r) => (r.id === purchase.id ? purchase : r))));
-    },
-
-    async deletePurchase(id): Promise<void> {
-      const existing = readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [];
-      writeCache(
-        PURCHASES_CACHE_KEY,
-        existing.filter((r) => r.id !== id),
-      );
+      const purchases = readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [];
+      writeCache(PURCHASES_CACHE_KEY, sortByDate(purchases.map((stored) => (stored.id === purchase.id ? purchase : stored))));
     },
 
     async readSales(_options: { skipCache: boolean }): Promise<Sale[]> {
@@ -138,22 +130,35 @@ export function createLocalStore(): Store {
 
     async addSale(sale): Promise<string> {
       const id = crypto.randomUUID();
-      const existing = readCache<Sale>(SALES_CACHE_KEY) ?? [];
-      writeCache(SALES_CACHE_KEY, sortByDate([...existing, { ...sale, id }]));
+      const sales = readCache<Sale>(SALES_CACHE_KEY) ?? [];
+      writeCache(SALES_CACHE_KEY, sortByDate([...sales, { ...sale, id }]));
       return id;
     },
 
     async updateSale(sale): Promise<void> {
-      const existing = readCache<Sale>(SALES_CACHE_KEY) ?? [];
-      writeCache(SALES_CACHE_KEY, sortByDate(existing.map((r) => (r.id === sale.id ? sale : r))));
+      const sales = readCache<Sale>(SALES_CACHE_KEY) ?? [];
+      writeCache(SALES_CACHE_KEY, sortByDate(sales.map((stored) => (stored.id === sale.id ? sale : stored))));
     },
 
-    async deleteSale(id): Promise<void> {
-      const existing = readCache<Sale>(SALES_CACHE_KEY) ?? [];
-      writeCache(
-        SALES_CACHE_KEY,
-        existing.filter((r) => r.id !== id),
-      );
+    async deleteTransaction(row: TransactionRow): Promise<void> {
+      switch (row.kind) {
+        case 'purchase': {
+          const purchases = readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [];
+          writeCache(
+            PURCHASES_CACHE_KEY,
+            purchases.filter(({ id }) => id !== row.id),
+          );
+          break;
+        }
+        case 'sale': {
+          const sales = readCache<Sale>(SALES_CACHE_KEY) ?? [];
+          writeCache(
+            SALES_CACHE_KEY,
+            sales.filter(({ id }) => id !== row.id),
+          );
+          break;
+        }
+      }
     },
   };
 }

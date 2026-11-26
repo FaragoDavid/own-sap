@@ -1,8 +1,8 @@
-import { collection, addDoc, getDocs, updateDoc, deleteDoc, doc, query, orderBy } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, updateDoc } from 'firebase/firestore';
 
 import { db } from '../services/firebase';
-import { PURCHASES_CACHE_KEY, SALES_CACHE_KEY, type Store } from './store';
 import type { Purchase, Sale } from '../types';
+import { PURCHASES_CACHE_KEY, SALES_CACHE_KEY, type Store } from './store';
 
 function dateFromFirestore(value: unknown): Date {
   if (typeof value === 'number') return new Date(value);
@@ -23,7 +23,7 @@ function writeCache<T extends { date: Date }>(key: string, items: T[]): void {
 
 export function createRemoteStore(): Store {
   return {
-    async readPurchases(skipCache = false): Promise<Purchase[]> {
+    async readPurchases({ skipCache }: { skipCache: boolean }): Promise<Purchase[]> {
       if (!skipCache) {
         const cached = readCache<Purchase>(PURCHASES_CACHE_KEY);
         if (cached) return cached;
@@ -72,7 +72,7 @@ export function createRemoteStore(): Store {
       );
     },
 
-    async readSales(skipCache = false): Promise<Sale[]> {
+    async readSales({ skipCache }: { skipCache: boolean }): Promise<Sale[]> {
       if (!skipCache) {
         const cached = readCache<Sale>(SALES_CACHE_KEY);
         if (cached) return cached;

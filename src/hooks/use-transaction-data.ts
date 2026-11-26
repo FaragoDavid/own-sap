@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+
 import { useStore } from '../data/store';
 import type { Purchase, Sale } from '../types';
 
@@ -9,31 +10,30 @@ export function useTransactionData() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  async function load() {
-    setLoading(true);
-    const [p, s] = await Promise.all([store.readPurchases(), store.readSales()]);
-    setPurchases(p);
-    setSales(s);
-    setLoading(false);
+  async function syncFromCache() {
+    const [fetchedPurchases, fetchedSales] = await Promise.all([
+      store.readPurchases({ skipCache: false }),
+      store.readSales({ skipCache: false }),
+    ]);
+    setPurchases(fetchedPurchases);
+    setSales(fetchedSales);
   }
 
   async function handleRefresh() {
     setRefreshing(true);
-    const [p, s] = await Promise.all([store.readPurchases(true), store.readSales(true)]);
-    setPurchases(p);
-    setSales(s);
+    const [fetchedPurchases, fetchedSales] = await Promise.all([
+      store.readPurchases({ skipCache: true }),
+      store.readSales({ skipCache: true }),
+    ]);
+    setPurchases(fetchedPurchases);
+    setSales(fetchedSales);
     setRefreshing(false);
   }
 
-  async function handleRefreshCurrent() {
-    const [p, s] = await Promise.all([store.readPurchases(), store.readSales()]);
-    setPurchases(p);
-    setSales(s);
-  }
-
   useEffect(() => {
-    load();
+    setLoading(true);
+    syncFromCache().finally(() => setLoading(false));
   }, [store]);
 
-  return { purchases, sales, loading, refreshing, handleRefresh, handleRefreshCurrent };
+  return { purchases, sales, loading, refreshing, handleRefresh, syncFromCache };
 }

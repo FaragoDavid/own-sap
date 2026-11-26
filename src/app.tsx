@@ -17,9 +17,9 @@ import { useAuth } from './services/auth';
 function App() {
   const user = useAuth();
   const isNarrow = useNarrow();
-  const { purchases, sales, loading, refreshing, handleRefresh, handleRefreshCurrent } = useTransactionData();
-  const { addingPurchase, setAddingPurchase, handleAddPurchase } = useAddPurchase(handleRefreshCurrent);
-  const { addingSale, setAddingSale, handleAddSale } = useAddSale(handleRefreshCurrent);
+  const { purchases, sales, loading, refreshing, handleRefresh, syncFromCache } = useTransactionData();
+  const { addingPurchase, setAddingPurchase, handleAddPurchase } = useAddPurchase();
+  const { addingSale, setAddingSale, handleAddSale } = useAddSale();
 
   if (user === null) return <Login />;
 
@@ -62,13 +62,29 @@ function App() {
         ) : (
           <>
             <Estimator purchases={purchases} sales={sales} />
-            <TransactionTable purchases={purchases} sales={sales} onRefresh={handleRefreshCurrent} />
+            <TransactionTable purchases={purchases} sales={sales} onRefresh={syncFromCache} />
           </>
         )}
       </div>
 
-      {addingPurchase && <PurchaseDialog onSave={handleAddPurchase} onCancel={() => setAddingPurchase(false)} />}
-      {addingSale && <SaleDialog onSave={handleAddSale} onCancel={() => setAddingSale(false)} />}
+      {addingPurchase && (
+        <PurchaseDialog
+          onSave={async (data) => {
+            await handleAddPurchase(data);
+            syncFromCache();
+          }}
+          onCancel={() => setAddingPurchase(false)}
+        />
+      )}
+      {addingSale && (
+        <SaleDialog
+          onSave={async (data) => {
+            await handleAddSale(data);
+            syncFromCache();
+          }}
+          onCancel={() => setAddingSale(false)}
+        />
+      )}
     </div>
   );
 }

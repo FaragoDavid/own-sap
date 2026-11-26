@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useStore } from '../data/store';
 import type { TransactionRow } from '../types';
 
-export function useDeleteTransaction(onRefresh: () => void) {
+export function useDeleteTransaction() {
   const store = useStore();
   const [deletingRow, setDeletingRow] = useState<TransactionRow | null>(null);
   const [busy, setBusy] = useState(false);
@@ -17,7 +17,6 @@ export function useDeleteTransaction(onRefresh: () => void) {
       } else {
         await store.deleteSale(deletingRow.id);
       }
-      onRefresh();
     } finally {
       setDeletingRow(null);
       setBusy(false);

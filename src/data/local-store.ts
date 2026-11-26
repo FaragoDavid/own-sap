@@ -1,5 +1,5 @@
-import { PURCHASES_CACHE_KEY, SALES_CACHE_KEY, type Store } from './store';
 import type { Purchase, Sale } from '../types';
+import { PURCHASES_CACHE_KEY, SALES_CACHE_KEY, type Store } from './store';
 
 const MOCK_PURCHASES: Purchase[] = [
   {
@@ -108,7 +108,7 @@ export function createLocalStore(): Store {
   if (!readCache<Sale>(SALES_CACHE_KEY)) writeCache(SALES_CACHE_KEY, MOCK_SALES);
 
   return {
-    async readPurchases(): Promise<Purchase[]> {
+    async readPurchases(_options: { skipCache: boolean }): Promise<Purchase[]> {
       return readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [];
     },
 
@@ -132,7 +132,7 @@ export function createLocalStore(): Store {
       );
     },
 
-    async readSales(): Promise<Sale[]> {
+    async readSales(_options: { skipCache: boolean }): Promise<Sale[]> {
       return readCache<Sale>(SALES_CACHE_KEY) ?? [];
     },
 

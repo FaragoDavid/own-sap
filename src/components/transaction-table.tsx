@@ -22,9 +22,9 @@ interface Props {
 
 export default function TransactionTable({ purchases, sales, onRefresh }: Props) {
   const isNarrow = useNarrow();
-  const { editingPurchase, setEditingPurchase, handleSavePurchase, busy: editPurchaseBusy } = useEditPurchase(onRefresh);
-  const { editingSale, setEditingSale, handleSaveSale, busy: editSaleBusy } = useEditSale(onRefresh);
-  const { deletingRow, setDeletingRow, handleDelete, busy: deleteBusy } = useDeleteTransaction(onRefresh);
+  const { editingPurchase, setEditingPurchase, handleSavePurchase, busy: editPurchaseBusy } = useEditPurchase();
+  const { editingSale, setEditingSale, handleSaveSale, busy: editSaleBusy } = useEditSale();
+  const { deletingRow, setDeletingRow, handleDelete, busy: deleteBusy } = useDeleteTransaction();
   const { tooltipState, showContributionTooltip, hideContributionTooltip } = useContributionTooltip();
 
   const busy = editPurchaseBusy || editSaleBusy || deleteBusy;
@@ -106,13 +106,32 @@ export default function TransactionTable({ purchases, sales, onRefresh }: Props)
       )}
 
       {editingPurchase && (
-        <PurchaseDialog initial={editingPurchase} onSave={handleSavePurchase} onCancel={() => setEditingPurchase(null)} />
+        <PurchaseDialog
+          initial={editingPurchase}
+          onSave={async (data) => {
+            await handleSavePurchase(data);
+            onRefresh();
+          }}
+          onCancel={() => setEditingPurchase(null)}
+        />
       )}
-      {editingSale && <SaleDialog initial={editingSale} onSave={handleSaveSale} onCancel={() => setEditingSale(null)} />}
+      {editingSale && (
+        <SaleDialog
+          initial={editingSale}
+          onSave={async (data) => {
+            await handleSaveSale(data);
+            onRefresh();
+          }}
+          onCancel={() => setEditingSale(null)}
+        />
+      )}
       {deletingRow && (
         <ConfirmDialog
           message={deletingRow.kind === 'purchase' ? i18n.confirm.deletePurchaseMessage : i18n.confirm.deleteSaleMessage}
-          onConfirm={handleDelete}
+          onConfirm={async () => {
+            await handleDelete();
+            onRefresh();
+          }}
           onCancel={() => setDeletingRow(null)}
         />
       )}

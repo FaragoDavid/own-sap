@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useStore } from '../data/store';
 import type { Purchase } from '../types';
 
-export function useEditPurchase(onRefresh: () => void) {
+export function useEditPurchase() {
   const store = useStore();
   const [editingPurchase, setEditingPurchase] = useState<Purchase | null>(null);
   const [busy, setBusy] = useState(false);
@@ -13,7 +13,6 @@ export function useEditPurchase(onRefresh: () => void) {
     setBusy(true);
     try {
       await store.updatePurchase({ ...data, id: editingPurchase.id });
-      onRefresh();
     } finally {
       setEditingPurchase(null);
       setBusy(false);

@@ -10,6 +10,7 @@ import Login from './components/login';
 import PurchaseDialog from './components/purchase-dialog';
 import SaleDialog from './components/sale-dialog';
 import TransactionTable from './components/transaction-table';
+import { useDataStore } from './data/data-store';
 import { useTransactionStore } from './data/transaction-store';
 import { useNarrow } from './hooks/use-narrow';
 import { i18n } from './i18n/hu';
@@ -19,8 +20,9 @@ import type { TransactionRow } from './types';
 function App() {
   const user = useAuth();
   const isNarrow = useNarrow();
+  const dataStore = useDataStore();
   const { transactions, loading, refreshing, busy, handleRefresh, addPurchase, addSale, updatePurchase, updateSale, deleteTransaction } =
-    useTransactionStore();
+    useTransactionStore(dataStore);
 
   const [addingKind, setAddingKind] = useState<'purchase' | 'sale' | null>(null);
   const [editingRow, setEditingRow] = useState<TransactionRow | null>(null);

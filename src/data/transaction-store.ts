@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 
-import { useDataStore } from './data-store';
+import type { DataStore } from './data-store';
 import type { Purchase, Sale, TransactionRow } from '../types';
 
-export function useTransactionStore() {
-  const dataStore = useDataStore();
+export function useTransactionStore(dataStore: DataStore) {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [sales, setSales] = useState<Sale[]>([]);
   const [loading, setLoading] = useState(true);

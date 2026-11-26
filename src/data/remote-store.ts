@@ -2,7 +2,7 @@ import { addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, updateDoc 
 
 import { db } from '../services/firebase';
 import type { Purchase, Sale, TransactionRow } from '../types';
-import { PURCHASES_CACHE_KEY, SALES_CACHE_KEY, type Store } from './store';
+import { PURCHASES_CACHE_KEY, SALES_CACHE_KEY, type DataStore } from './data-store';
 
 function dateFromFirestore(value: unknown): Date {
   if (typeof value === 'number') return new Date(value);
@@ -21,43 +21,31 @@ function writeCache<T extends { date: Date }>(key: string, items: T[]): void {
   localStorage.setItem(key, JSON.stringify(items.map((r) => ({ ...r, date: r.date.getTime() }))));
 }
 
-export function createRemoteStore(): Store {
+export function createRemoteDataStore(): DataStore {
   return {
-    async readPurchases({ skipCache }: { skipCache: boolean }): Promise<Purchase[]> {
-      if (!skipCache) {
-        const purchases = readCache<Purchase>(PURCHASES_CACHE_KEY);
-        if (purchases) return purchases;
-      }
+    async sync(): Promise<{ purchases: Purchase[]; sales: Sale[] }> {
       try {
-        const snapshot = await getDocs(query(collection(db, 'purchases'), orderBy('date', 'asc')));
-        const purchases = snapshot.docs.map((docSnap) => {
+        const [purchaseSnap, saleSnap] = await Promise.all([
+          getDocs(query(collection(db, 'purchases'), orderBy('date', 'asc'))),
+          getDocs(query(collection(db, 'sales'), orderBy('date', 'asc'))),
+        ]);
+        const purchases = purchaseSnap.docs.map((docSnap) => {
           const data = docSnap.data();
           return { id: docSnap.id, ...data, date: dateFromFirestore(data.date) } as Purchase;
         });
-        writeCache(PURCHASES_CACHE_KEY, purchases);
-        return purchases;
-      } catch (error) {
-        console.error('Failed to read purchases from Firestore:', error);
-        return [];
-      }
-    },
-
-    async readSales({ skipCache }: { skipCache: boolean }): Promise<Sale[]> {
-      if (!skipCache) {
-        const sales = readCache<Sale>(SALES_CACHE_KEY);
-        if (sales) return sales;
-      }
-      try {
-        const snapshot = await getDocs(query(collection(db, 'sales'), orderBy('date', 'asc')));
-        const sales = snapshot.docs.map((docSnap) => {
+        const sales = saleSnap.docs.map((docSnap) => {
           const data = docSnap.data();
           return { id: docSnap.id, ...data, date: dateFromFirestore(data.date) } as Sale;
         });
+        writeCache(PURCHASES_CACHE_KEY, purchases);
         writeCache(SALES_CACHE_KEY, sales);
-        return sales;
+        return { purchases, sales };
       } catch (error) {
-        console.error('Failed to read sales from Firestore:', error);
-        return [];
+        console.error('Failed to sync from Firestore:', error);
+        return {
+          purchases: readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [],
+          sales: readCache<Sale>(SALES_CACHE_KEY) ?? [],
+        };
       }
     },
 
@@ -69,7 +57,9 @@ export function createRemoteStore(): Store {
           const purchases = readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [];
           writeCache(
             PURCHASES_CACHE_KEY,
-            [...purchases, { ...row, id: docRef.id }].sort((first, second) => first.date.getTime() - second.date.getTime()),
+            [...purchases, { ...row, id: docRef.id }].sort(
+              ({ date: firstDate }, { date: secondDate }) => firstDate.getTime() - secondDate.getTime(),
+            ),
           );
           return docRef.id;
         }
@@ -79,7 +69,9 @@ export function createRemoteStore(): Store {
           const sales = readCache<Sale>(SALES_CACHE_KEY) ?? [];
           writeCache(
             SALES_CACHE_KEY,
-            [...sales, { ...row, id: docRef.id }].sort((first, second) => first.date.getTime() - second.date.getTime()),
+            [...sales, { ...row, id: docRef.id }].sort(
+              ({ date: firstDate }, { date: secondDate }) => firstDate.getTime() - secondDate.getTime(),
+            ),
           );
           return docRef.id;
         }

@@ -1,5 +1,5 @@
 import type { Purchase, Sale, TransactionRow } from '../types';
-import { PURCHASES_CACHE_KEY, SALES_CACHE_KEY, type Store } from './store';
+import { PURCHASES_CACHE_KEY, SALES_CACHE_KEY, type DataStore } from './data-store';
 
 const MOCK_PURCHASES: Purchase[] = [
   {
@@ -100,16 +100,19 @@ function writeCache<T extends { date: Date }>(key: string, items: T[]): void {
 }
 
 function sortByDate<T extends { date: Date }>(items: T[]): T[] {
-  return [...items].sort((a, b) => a.date.getTime() - b.date.getTime());
+  return [...items].sort(({ date: firstDate }, { date: secondDate }) => firstDate.getTime() - secondDate.getTime());
 }
 
-export function createLocalStore(): Store {
+export function createLocalDataStore(): DataStore {
   if (!readCache<Purchase>(PURCHASES_CACHE_KEY)) writeCache(PURCHASES_CACHE_KEY, sortByDate(MOCK_PURCHASES));
   if (!readCache<Sale>(SALES_CACHE_KEY)) writeCache(SALES_CACHE_KEY, MOCK_SALES);
 
   return {
-    async readPurchases(_options: { skipCache: boolean }): Promise<Purchase[]> {
-      return readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [];
+    async sync(): Promise<{ purchases: Purchase[]; sales: Sale[] }> {
+      return {
+        purchases: readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [],
+        sales: readCache<Sale>(SALES_CACHE_KEY) ?? [],
+      };
     },
 
     async addTransaction(row: Omit<TransactionRow, 'id'>): Promise<string> {
@@ -127,10 +130,6 @@ export function createLocalStore(): Store {
         }
       }
       return id;
-    },
-
-    async readSales(_options: { skipCache: boolean }): Promise<Sale[]> {
-      return readCache<Sale>(SALES_CACHE_KEY) ?? [];
     },
 
     async updateTransaction(row: TransactionRow): Promise<void> {

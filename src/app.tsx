@@ -1,5 +1,8 @@
+import { useState } from 'react';
+
 import { Plus, RefreshCw } from 'lucide-react';
 
+import ConfirmDialog from './components/confirm-dialog';
 import Estimator from './components/estimator';
 import FabMenu from './components/fab-menu';
 import HeaderStats from './components/header-stats';
@@ -7,19 +10,32 @@ import Login from './components/login';
 import PurchaseDialog from './components/purchase-dialog';
 import SaleDialog from './components/sale-dialog';
 import TransactionTable from './components/transaction-table';
-import { useAddPurchase } from './hooks/use-add-purchase';
-import { useAddSale } from './hooks/use-add-sale';
+import { useTransactionStore } from './data/transaction-store';
 import { useNarrow } from './hooks/use-narrow';
-import { useTransactionData } from './hooks/use-transaction-data';
 import { i18n } from './i18n/hu';
 import { useAuth } from './services/auth';
+import type { TransactionRow } from './types';
 
 function App() {
   const user = useAuth();
   const isNarrow = useNarrow();
-  const { purchases, sales, loading, refreshing, handleRefresh, syncFromCache } = useTransactionData();
-  const { addingPurchase, setAddingPurchase, handleAddPurchase } = useAddPurchase();
-  const { addingSale, setAddingSale, handleAddSale } = useAddSale();
+  const {
+    purchases,
+    sales,
+    loading,
+    refreshing,
+    busy,
+    handleRefresh,
+    addPurchase,
+    addSale,
+    updatePurchase,
+    updateSale,
+    deleteTransaction,
+  } = useTransactionStore();
+
+  const [addingKind, setAddingKind] = useState<'purchase' | 'sale' | null>(null);
+  const [editingRow, setEditingRow] = useState<TransactionRow | null>(null);
+  const [deletingRow, setDeletingRow] = useState<TransactionRow | null>(null);
 
   if (user === null) return <Login />;
 
@@ -42,11 +58,11 @@ function App() {
             </button>
             {!isNarrow && (
               <>
-                <button onClick={() => setAddingPurchase(true)} className="btn-primary" disabled={refreshing}>
+                <button onClick={() => setAddingKind('purchase')} className="btn-primary" disabled={refreshing}>
                   <Plus size={16} />
                   {i18n.actions.newPurchase}
                 </button>
-                <button onClick={() => setAddingSale(true)} className="btn-primary" disabled={refreshing}>
+                <button onClick={() => setAddingKind('sale')} className="btn-primary" disabled={refreshing}>
                   <Plus size={16} />
                   {i18n.actions.newSale}
                 </button>
@@ -55,34 +71,66 @@ function App() {
           </div>
         </div>
 
-        {isNarrow && <FabMenu disabled={refreshing} onNewPurchase={() => setAddingPurchase(true)} onNewSale={() => setAddingSale(true)} />}
+        {isNarrow && (
+          <FabMenu disabled={refreshing} onNewPurchase={() => setAddingKind('purchase')} onNewSale={() => setAddingKind('sale')} />
+        )}
 
         {loading ? (
           <div className="text-center py-12">{i18n.loading}</div>
         ) : (
           <>
             <Estimator purchases={purchases} sales={sales} />
-            <TransactionTable purchases={purchases} sales={sales} onRefresh={syncFromCache} />
+            <TransactionTable purchases={purchases} sales={sales} onEditRow={setEditingRow} onDeleteRow={setDeletingRow} busy={busy} />
           </>
         )}
       </div>
 
-      {addingPurchase && (
+      {addingKind === 'purchase' && (
         <PurchaseDialog
           onSave={async (data) => {
-            await handleAddPurchase(data);
-            syncFromCache();
+            await addPurchase(data);
+            setAddingKind(null);
           }}
-          onCancel={() => setAddingPurchase(false)}
+          onCancel={() => setAddingKind(null)}
         />
       )}
-      {addingSale && (
+      {addingKind === 'sale' && (
         <SaleDialog
           onSave={async (data) => {
-            await handleAddSale(data);
-            syncFromCache();
+            await addSale(data);
+            setAddingKind(null);
           }}
-          onCancel={() => setAddingSale(false)}
+          onCancel={() => setAddingKind(null)}
+        />
+      )}
+      {editingRow?.kind === 'purchase' && (
+        <PurchaseDialog
+          initial={editingRow}
+          onSave={async (data) => {
+            await updatePurchase({ ...data, id: editingRow.id });
+            setEditingRow(null);
+          }}
+          onCancel={() => setEditingRow(null)}
+        />
+      )}
+      {editingRow?.kind === 'sale' && (
+        <SaleDialog
+          initial={editingRow}
+          onSave={async (data) => {
+            await updateSale({ ...data, id: editingRow.id });
+            setEditingRow(null);
+          }}
+          onCancel={() => setEditingRow(null)}
+        />
+      )}
+      {deletingRow && (
+        <ConfirmDialog
+          message={deletingRow.kind === 'purchase' ? i18n.confirm.deletePurchaseMessage : i18n.confirm.deleteSaleMessage}
+          onConfirm={async () => {
+            await deleteTransaction(deletingRow);
+            setDeletingRow(null);
+          }}
+          onCancel={() => setDeletingRow(null)}
         />
       )}
     </div>

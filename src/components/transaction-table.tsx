@@ -3,36 +3,27 @@ import { hu } from 'date-fns/locale';
 import { Pencil, Trash2 } from 'lucide-react';
 
 import { useContributionTooltip } from '../hooks/use-contribution-tooltip';
-import { useDeleteTransaction } from '../hooks/use-delete-transaction';
-import { useEditPurchase } from '../hooks/use-edit-purchase';
-import { useEditSale } from '../hooks/use-edit-sale';
 import { useNarrow } from '../hooks/use-narrow';
 import { i18n } from '../i18n/hu';
 import type { Purchase, Sale, TransactionRow } from '../types';
 import { formatNumber } from '../utils/format';
-import ConfirmDialog from './confirm-dialog';
-import PurchaseDialog from './purchase-dialog';
-import SaleDialog from './sale-dialog';
 
 interface Props {
   purchases: Purchase[];
   sales: Sale[];
-  onRefresh: () => void;
+  onEditRow: (row: TransactionRow) => void;
+  onDeleteRow: (row: TransactionRow) => void;
+  busy: boolean;
 }
 
-export default function TransactionTable({ purchases, sales, onRefresh }: Props) {
+export default function TransactionTable({ purchases, sales, onEditRow, onDeleteRow, busy }: Props) {
   const isNarrow = useNarrow();
-  const { editingPurchase, setEditingPurchase, handleSavePurchase, busy: editPurchaseBusy } = useEditPurchase();
-  const { editingSale, setEditingSale, handleSaveSale, busy: editSaleBusy } = useEditSale();
-  const { deletingRow, setDeletingRow, handleDelete, busy: deleteBusy } = useDeleteTransaction();
   const { tooltipState, showContributionTooltip, hideContributionTooltip } = useContributionTooltip();
 
-  const busy = editPurchaseBusy || editSaleBusy || deleteBusy;
-
   const rows: TransactionRow[] = [
-    ...purchases.map((p) => ({ kind: 'purchase' as const, ...p })),
-    ...sales.map((s) => ({ kind: 'sale' as const, ...s })),
-  ].sort((a, b) => a.date.getTime() - b.date.getTime());
+    ...purchases.map((purchase) => ({ kind: 'purchase' as const, ...purchase })),
+    ...sales.map((sale) => ({ kind: 'sale' as const, ...sale })),
+  ].sort(({ date: firstDate }, { date: secondDate }) => firstDate.getTime() - secondDate.getTime());
 
   if (rows.length === 0) {
     return (
@@ -80,14 +71,10 @@ export default function TransactionTable({ purchases, sales, onRefresh }: Props)
                 {!isNarrow && <td className="table-cell">{row.kind === 'sale' ? `${formatNumber(row.proceeds)} Ft` : ''}</td>}
                 <td className="table-cell">
                   <div className="table-cell-actions">
-                    <button
-                      className="btn-edit"
-                      disabled={busy}
-                      onClick={() => (row.kind === 'purchase' ? setEditingPurchase(row) : setEditingSale(row))}
-                    >
+                    <button className="btn-edit" disabled={busy} onClick={() => onEditRow(row)}>
                       <Pencil size={14} />
                     </button>
-                    <button className="btn-delete" disabled={busy} onClick={() => setDeletingRow(row)}>
+                    <button className="btn-delete" disabled={busy} onClick={() => onDeleteRow(row)}>
                       <Trash2 size={14} />
                     </button>
                   </div>
@@ -103,37 +90,6 @@ export default function TransactionTable({ purchases, sales, onRefresh }: Props)
           <div>Saját: −{formatNumber(tooltipState.employeeContribution)} Ft</div>
           <div>SAP: −{formatNumber(tooltipState.sapContribution)} Ft</div>
         </div>
-      )}
-
-      {editingPurchase && (
-        <PurchaseDialog
-          initial={editingPurchase}
-          onSave={async (data) => {
-            await handleSavePurchase(data);
-            onRefresh();
-          }}
-          onCancel={() => setEditingPurchase(null)}
-        />
-      )}
-      {editingSale && (
-        <SaleDialog
-          initial={editingSale}
-          onSave={async (data) => {
-            await handleSaveSale(data);
-            onRefresh();
-          }}
-          onCancel={() => setEditingSale(null)}
-        />
-      )}
-      {deletingRow && (
-        <ConfirmDialog
-          message={deletingRow.kind === 'purchase' ? i18n.confirm.deletePurchaseMessage : i18n.confirm.deleteSaleMessage}
-          onConfirm={async () => {
-            await handleDelete();
-            onRefresh();
-          }}
-          onCancel={() => setDeletingRow(null)}
-        />
       )}
     </>
   );

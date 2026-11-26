@@ -1,18 +1,19 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+
 import App from './app';
-import { StoreProvider } from './data/store';
-import { createLocalStore } from './data/local-store';
-import { createRemoteStore } from './data/remote-store';
+import { DataStoreProvider } from './data/data-store';
+import { createLocalDataStore } from './data/local-store';
+import { createRemoteDataStore } from './data/remote-store';
 import './index.css';
 
 const hasFirebaseConfig = import.meta.env.VITE_FIREBASE_API_KEY;
-const store = hasFirebaseConfig ? createRemoteStore() : createLocalStore();
+const dataStore = hasFirebaseConfig ? createRemoteDataStore() : createLocalDataStore();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <StoreProvider store={store}>
+    <DataStoreProvider store={dataStore}>
       <App />
-    </StoreProvider>
+    </DataStoreProvider>
   </React.StrictMode>,
 );

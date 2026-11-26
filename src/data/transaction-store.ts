@@ -96,9 +96,13 @@ export function useTransactionStore() {
     }
   }
 
+  const transactions: TransactionRow[] = [
+    ...purchases.map((purchase) => ({ kind: 'purchase' as const, ...purchase })),
+    ...sales.map((sale) => ({ kind: 'sale' as const, ...sale })),
+  ].sort(({ date: firstDate }, { date: secondDate }) => firstDate.getTime() - secondDate.getTime());
+
   return {
-    purchases,
-    sales,
+    transactions,
     loading,
     refreshing,
     busy,

@@ -1,20 +1,25 @@
 import { useState } from 'react';
-import type { Purchase, Sale } from '../types';
+
+import type { TransactionRow } from '../types';
 import EstimatorNarrow from './estimator-narrow';
 import EstimatorWide from './estimator-wide';
 
 interface Props {
-  purchases: Purchase[];
-  sales: Sale[];
+  transactions: TransactionRow[];
 }
 
-export default function Estimator({ purchases, sales }: Props) {
+export default function Estimator({ transactions }: Props) {
   const [sharePriceEur, setSharePriceEur] = useState('');
   const [eurHufRate, setEurHufRate] = useState('');
 
-  const sharesBought = purchases.reduce((sum, p) => sum + p.shares, 0);
-  const sharesSold = sales.reduce((sum, s) => sum + s.shares, 0);
-  const sharesHeld = sharesBought - sharesSold;
+  const sharesHeld = transactions.reduce((sum, transaction) => {
+    switch (transaction.kind) {
+      case 'purchase':
+        return sum + transaction.shares;
+      case 'sale':
+        return sum - transaction.shares;
+    }
+  }, 0);
 
   const priceNum = parseFloat(sharePriceEur);
   const rateNum = parseFloat(eurHufRate);

@@ -1,4 +1,4 @@
-import type { Purchase, Sale } from '../types';
+import type { TransactionRow } from '../types';
 
 export interface TransactionStats {
   sharesHeld: number;
@@ -6,14 +6,21 @@ export interface TransactionStats {
   realisedGain: number;
 }
 
-export function computeTransactionStats(purchases: Purchase[], sales: Sale[]): TransactionStats {
-  const sharesBought = purchases.reduce((sum, p) => sum + p.shares, 0);
-  const sharesSold = sales.reduce((sum, s) => sum + s.shares, 0);
-  const totalInvested = purchases.reduce((sum, p) => sum + p.employeeContribution, 0);
-  const totalProceeds = sales.reduce((sum, s) => sum + s.proceeds, 0);
-  return {
-    sharesHeld: sharesBought - sharesSold,
-    totalInvested,
-    realisedGain: totalProceeds - totalInvested,
-  };
+export function computeTransactionStats(transactions: TransactionRow[]): TransactionStats {
+  let sharesHeld = 0;
+  let totalInvested = 0;
+  let totalProceeds = 0;
+  for (const transaction of transactions) {
+    switch (transaction.kind) {
+      case 'purchase':
+        sharesHeld += transaction.shares;
+        totalInvested += transaction.employeeContribution;
+        break;
+      case 'sale':
+        sharesHeld -= transaction.shares;
+        totalProceeds += transaction.proceeds;
+        break;
+    }
+  }
+  return { sharesHeld, totalInvested, realisedGain: totalProceeds - totalInvested };
 }

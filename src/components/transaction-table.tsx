@@ -5,27 +5,21 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { useContributionTooltip } from '../hooks/use-contribution-tooltip';
 import { useNarrow } from '../hooks/use-narrow';
 import { i18n } from '../i18n/hu';
-import type { Purchase, Sale, TransactionRow } from '../types';
+import type { TransactionRow } from '../types';
 import { formatNumber } from '../utils/format';
 
 interface Props {
-  purchases: Purchase[];
-  sales: Sale[];
+  transactions: TransactionRow[];
   onEditRow: (row: TransactionRow) => void;
   onDeleteRow: (row: TransactionRow) => void;
   busy: boolean;
 }
 
-export default function TransactionTable({ purchases, sales, onEditRow, onDeleteRow, busy }: Props) {
+export default function TransactionTable({ transactions, onEditRow, onDeleteRow, busy }: Props) {
   const isNarrow = useNarrow();
   const { tooltipState, showContributionTooltip, hideContributionTooltip } = useContributionTooltip();
 
-  const rows: TransactionRow[] = [
-    ...purchases.map((purchase) => ({ kind: 'purchase' as const, ...purchase })),
-    ...sales.map((sale) => ({ kind: 'sale' as const, ...sale })),
-  ].sort(({ date: firstDate }, { date: secondDate }) => firstDate.getTime() - secondDate.getTime());
-
-  if (rows.length === 0) {
+  if (transactions.length === 0) {
     return (
       <div className="table-card">
         <div className="table-empty">{i18n.noData}</div>
@@ -50,7 +44,7 @@ export default function TransactionTable({ purchases, sales, onEditRow, onDelete
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {transactions.map((row) => (
               <tr key={`${row.kind}-${row.id}`} className="table-row">
                 <td className="table-cell-date">{format(row.date, isNarrow ? 'MMM d' : 'yyyy MMM d', { locale: hu })}</td>
                 <td className={row.kind === 'purchase' ? 'table-cell table-cell-purchase' : 'table-cell table-cell-sale'}>

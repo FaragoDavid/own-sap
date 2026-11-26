@@ -19,19 +19,8 @@ import type { TransactionRow } from './types';
 function App() {
   const user = useAuth();
   const isNarrow = useNarrow();
-  const {
-    purchases,
-    sales,
-    loading,
-    refreshing,
-    busy,
-    handleRefresh,
-    addPurchase,
-    addSale,
-    updatePurchase,
-    updateSale,
-    deleteTransaction,
-  } = useTransactionStore();
+  const { transactions, loading, refreshing, busy, handleRefresh, addPurchase, addSale, updatePurchase, updateSale, deleteTransaction } =
+    useTransactionStore();
 
   const [addingKind, setAddingKind] = useState<'purchase' | 'sale' | null>(null);
   const [editingRow, setEditingRow] = useState<TransactionRow | null>(null);
@@ -48,7 +37,7 @@ function App() {
             {!loading && (
               <>
                 <span className="header-divider" />
-                <HeaderStats purchases={purchases} sales={sales} />
+                <HeaderStats transactions={transactions} />
               </>
             )}
           </div>
@@ -79,8 +68,8 @@ function App() {
           <div className="text-center py-12">{i18n.loading}</div>
         ) : (
           <>
-            <Estimator purchases={purchases} sales={sales} />
-            <TransactionTable purchases={purchases} sales={sales} onEditRow={setEditingRow} onDeleteRow={setDeletingRow} busy={busy} />
+            <Estimator transactions={transactions} />
+            <TransactionTable transactions={transactions} onEditRow={setEditingRow} onDeleteRow={setDeletingRow} busy={busy} />
           </>
         )}
       </div>

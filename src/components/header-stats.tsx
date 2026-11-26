@@ -1,18 +1,19 @@
 import { useState } from 'react';
+
 import { BarChart2, Layers } from 'lucide-react';
-import type { Purchase, Sale } from '../types';
+
 import { i18n } from '../i18n/hu';
+import type { TransactionRow } from '../types';
 import { formatCompact, formatShares } from '../utils/format';
 import { computeTransactionStats } from '../utils/stats';
 
 interface Props {
-  purchases: Purchase[];
-  sales: Sale[];
+  transactions: TransactionRow[];
 }
 
-export default function HeaderStats({ purchases, sales }: Props) {
+export default function HeaderStats({ transactions }: Props) {
   const [open, setOpen] = useState(false);
-  const { sharesHeld, totalInvested, realisedGain } = computeTransactionStats(purchases, sales);
+  const { sharesHeld, totalInvested, realisedGain } = computeTransactionStats(transactions);
 
   return (
     <>
@@ -33,7 +34,7 @@ export default function HeaderStats({ purchases, sales }: Props) {
 
       <div className="relative sm:hidden">
         {open && <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />}
-        <button className="btn-stats-icon" onClick={() => setOpen((v) => !v)}>
+        <button className="btn-stats-icon" onClick={() => setOpen((prev) => !prev)}>
           <BarChart2 size={16} />
         </button>
         {open && (

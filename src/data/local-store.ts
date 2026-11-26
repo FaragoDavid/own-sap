@@ -119,9 +119,19 @@ export function createLocalStore(): Store {
       return id;
     },
 
-    async updatePurchase(purchase): Promise<void> {
-      const purchases = readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [];
-      writeCache(PURCHASES_CACHE_KEY, sortByDate(purchases.map((stored) => (stored.id === purchase.id ? purchase : stored))));
+    async updateTransaction(row: TransactionRow): Promise<void> {
+      switch (row.kind) {
+        case 'purchase': {
+          const purchases = readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [];
+          writeCache(PURCHASES_CACHE_KEY, sortByDate(purchases.map((stored) => (stored.id === row.id ? row : stored))));
+          break;
+        }
+        case 'sale': {
+          const sales = readCache<Sale>(SALES_CACHE_KEY) ?? [];
+          writeCache(SALES_CACHE_KEY, sortByDate(sales.map((stored) => (stored.id === row.id ? row : stored))));
+          break;
+        }
+      }
     },
 
     async readSales(_options: { skipCache: boolean }): Promise<Sale[]> {
@@ -133,11 +143,6 @@ export function createLocalStore(): Store {
       const sales = readCache<Sale>(SALES_CACHE_KEY) ?? [];
       writeCache(SALES_CACHE_KEY, sortByDate([...sales, { ...sale, id }]));
       return id;
-    },
-
-    async updateSale(sale): Promise<void> {
-      const sales = readCache<Sale>(SALES_CACHE_KEY) ?? [];
-      writeCache(SALES_CACHE_KEY, sortByDate(sales.map((stored) => (stored.id === sale.id ? sale : stored))));
     },
 
     async deleteTransaction(row: TransactionRow): Promise<void> {

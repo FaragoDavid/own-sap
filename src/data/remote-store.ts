@@ -53,14 +53,29 @@ export function createRemoteStore(): Store {
       return docRef.id;
     },
 
-    async updatePurchase(purchase): Promise<void> {
-      const data = { ...purchase, date: purchase.date.getTime() };
-      await updateDoc(doc(db, 'purchases', purchase.id), data);
-      const purchases = readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [];
-      writeCache(
-        PURCHASES_CACHE_KEY,
-        purchases.map((stored) => (stored.id === purchase.id ? purchase : stored)),
-      );
+    async updateTransaction(row: TransactionRow): Promise<void> {
+      switch (row.kind) {
+        case 'purchase': {
+          const data = { ...row, date: row.date.getTime() };
+          await updateDoc(doc(db, 'purchases', row.id), data);
+          const purchases = readCache<Purchase>(PURCHASES_CACHE_KEY) ?? [];
+          writeCache(
+            PURCHASES_CACHE_KEY,
+            purchases.map((stored) => (stored.id === row.id ? row : stored)),
+          );
+          break;
+        }
+        case 'sale': {
+          const data = { ...row, date: row.date.getTime() };
+          await updateDoc(doc(db, 'sales', row.id), data);
+          const sales = readCache<Sale>(SALES_CACHE_KEY) ?? [];
+          writeCache(
+            SALES_CACHE_KEY,
+            sales.map((stored) => (stored.id === row.id ? row : stored)),
+          );
+          break;
+        }
+      }
     },
 
     async readSales({ skipCache }: { skipCache: boolean }): Promise<Sale[]> {
@@ -91,16 +106,6 @@ export function createRemoteStore(): Store {
         [...sales, { ...sale, id: docRef.id }].sort((first, second) => first.date.getTime() - second.date.getTime()),
       );
       return docRef.id;
-    },
-
-    async updateSale(sale): Promise<void> {
-      const data = { ...sale, date: sale.date.getTime() };
-      await updateDoc(doc(db, 'sales', sale.id), data);
-      const sales = readCache<Sale>(SALES_CACHE_KEY) ?? [];
-      writeCache(
-        SALES_CACHE_KEY,
-        sales.map((stored) => (stored.id === sale.id ? sale : stored)),
-      );
     },
 
     async deleteTransaction(row: TransactionRow): Promise<void> {

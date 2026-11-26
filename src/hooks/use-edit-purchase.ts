@@ -12,7 +12,7 @@ export function useEditPurchase() {
     if (!editingPurchase) return;
     setBusy(true);
     try {
-      await store.updatePurchase({ ...data, id: editingPurchase.id });
+      await store.updateTransaction({ kind: 'purchase', ...data, id: editingPurchase.id });
     } finally {
       setEditingPurchase(null);
       setBusy(false);

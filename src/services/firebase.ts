@@ -6,8 +6,8 @@ const app = initializeApp({
   authDomain: "own-sap.firebaseapp.com",
   projectId: "own-sap",
   storageBucket: "own-sap.firebasestorage.app",
-  messagingSenderId: "",
-  appId: "",
+  messagingSenderId: "15694363055",
+  appId: "1:15694363055:web:074e567ffdb14081bed75a"
 });
 
 export const db = getFirestore(app);
